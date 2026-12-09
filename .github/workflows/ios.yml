@@ -1,7 +1,8 @@
 name: iOS app
 
-# iOS builds run here because development happens without a local Mac.
-# The job is skipped until the Swift package exists (build plan step 7).
+# Copy this file to .github/workflows/ios.yml (it replaces the BridgeKit-only version).
+# Builds and tests BridgeKit, then builds an unsigned Bridge.ipa that SideStore can sign and install.
+# No Mac needed: everything runs on GitHub's macOS runners.
 
 on:
   push:
@@ -16,25 +17,52 @@ permissions:
 
 jobs:
   bridgekit:
-    name: BridgeKit (Swift package)
+    name: BridgeKit tests
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build and test BridgeKit
+        run: swift test --package-path ios/BridgeKit
+
+  app:
+    name: Build unsigned IPA
+    needs: bridgekit
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check for the Swift package
-        id: check
-        shell: bash
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build (no code signing)
         run: |
-          if [ -f ios/BridgeKit/Package.swift ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+          set -o pipefail
+          xcodebuild \
+            -project ios/Bridge.xcodeproj \
+            -scheme Bridge \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
 
-      - name: Show Xcode version
-        if: steps.check.outputs.present == 'true'
-        run: xcodebuild -version
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Bridge.app Payload/
+          zip -qry Bridge-unsigned.ipa Payload
+          ls -la Bridge-unsigned.ipa
 
-      - name: Build and test BridgeKit
-        if: steps.check.outputs.present == 'true'
-        run: swift test --package-path ios/BridgeKit
-
-      - name: Nothing to build yet
-        if: steps.check.outputs.present != 'true'
-        run: echo "ios/BridgeKit not created yet; skipping."
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bridge-unsigned-ipa
+          path: Bridge-unsigned.ipa
+          if-no-files-found: error
