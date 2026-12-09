@@ -1,0 +1,57 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{03701969-52B5-4D1E-974E-833265DDD789}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bridge.Core", "src\Bridge.Core\Bridge.Core.csproj", "{B78E87E4-24AF-45FB-B5BE-5155A082770E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bridge.Net", "src\Bridge.Net\Bridge.Net.csproj", "{54630A00-F474-462A-B848-8737C96A171B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bridge.Host", "src\Bridge.Host\Bridge.Host.csproj", "{4B480B99-3BB5-42FD-9045-9904BA254D5C}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{4CD2C375-C4A7-4A00-BA1D-F13277ACAFD8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bridge.Core.Tests", "tests\Bridge.Core.Tests\Bridge.Core.Tests.csproj", "{A0366893-98C2-421B-8954-1FCDC5B24582}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bridge.Net.Tests", "tests\Bridge.Net.Tests\Bridge.Net.Tests.csproj", "{0EEF7E4B-F876-4FE5-B446-7629EDE6415B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B78E87E4-24AF-45FB-B5BE-5155A082770E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B78E87E4-24AF-45FB-B5BE-5155A082770E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B78E87E4-24AF-45FB-B5BE-5155A082770E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B78E87E4-24AF-45FB-B5BE-5155A082770E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{54630A00-F474-462A-B848-8737C96A171B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{54630A00-F474-462A-B848-8737C96A171B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{54630A00-F474-462A-B848-8737C96A171B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{54630A00-F474-462A-B848-8737C96A171B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4B480B99-3BB5-42FD-9045-9904BA254D5C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4B480B99-3BB5-42FD-9045-9904BA254D5C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4B480B99-3BB5-42FD-9045-9904BA254D5C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4B480B99-3BB5-42FD-9045-9904BA254D5C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A0366893-98C2-421B-8954-1FCDC5B24582}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A0366893-98C2-421B-8954-1FCDC5B24582}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A0366893-98C2-421B-8954-1FCDC5B24582}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A0366893-98C2-421B-8954-1FCDC5B24582}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0EEF7E4B-F876-4FE5-B446-7629EDE6415B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0EEF7E4B-F876-4FE5-B446-7629EDE6415B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0EEF7E4B-F876-4FE5-B446-7629EDE6415B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0EEF7E4B-F876-4FE5-B446-7629EDE6415B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B78E87E4-24AF-45FB-B5BE-5155A082770E} = {03701969-52B5-4D1E-974E-833265DDD789}
+		{54630A00-F474-462A-B848-8737C96A171B} = {03701969-52B5-4D1E-974E-833265DDD789}
+		{4B480B99-3BB5-42FD-9045-9904BA254D5C} = {03701969-52B5-4D1E-974E-833265DDD789}
+		{A0366893-98C2-421B-8954-1FCDC5B24582} = {4CD2C375-C4A7-4A00-BA1D-F13277ACAFD8}
+		{0EEF7E4B-F876-4FE5-B446-7629EDE6415B} = {4CD2C375-C4A7-4A00-BA1D-F13277ACAFD8}
+	EndGlobalSection
+EndGlobal

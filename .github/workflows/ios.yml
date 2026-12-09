@@ -1,0 +1,40 @@
+name: iOS app
+
+# iOS builds run here because development happens without a local Mac.
+# The job is skipped until the Swift package exists (build plan step 7).
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bridgekit:
+    name: BridgeKit (Swift package)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for the Swift package
+        id: check
+        shell: bash
+        run: |
+          if [ -f ios/BridgeKit/Package.swift ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Show Xcode version
+        if: steps.check.outputs.present == 'true'
+        run: xcodebuild -version
+
+      - name: Build and test BridgeKit
+        if: steps.check.outputs.present == 'true'
+        run: swift test --package-path ios/BridgeKit
+
+      - name: Nothing to build yet
+        if: steps.check.outputs.present != 'true'
+        run: echo "ios/BridgeKit not created yet; skipping."

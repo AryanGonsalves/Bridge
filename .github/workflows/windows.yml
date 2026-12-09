@@ -1,0 +1,59 @@
+name: Windows server
+
+on:
+  push:
+    branches: [main]
+    paths: ["windows/**", "tools/**", "protocol/**", ".github/workflows/windows.yml", "global.json"]
+  pull_request:
+    paths: ["windows/**", "tools/**", "protocol/**", ".github/workflows/windows.yml", "global.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows is the real target (DPAPI, SChannel TLS). Ubuntu keeps the core cross-platform.
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/fakephone/requirements.txt
+
+      - name: Restore
+        run: dotnet restore windows/Bridge.sln
+
+      - name: Build
+        run: dotnet build windows/Bridge.sln -c Release --no-restore
+
+      - name: Unit and server tests
+        run: dotnet test windows/Bridge.sln -c Release --no-build --logger "trx;LogFileName=results.trx" --results-directory TestResults
+
+      - name: Install fake phone
+        run: python -m pip install -r tools/fakephone/requirements.txt
+
+      - name: End-to-end tests (fake phone against bridge-host)
+        env:
+          BRIDGE_HOST_DLL: ${{ github.workspace }}/windows/src/Bridge.Host/bin/Release/net8.0/bridge-host.dll
+        run: python -m pytest tools/fakephone -v
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: TestResults
+          if-no-files-found: ignore

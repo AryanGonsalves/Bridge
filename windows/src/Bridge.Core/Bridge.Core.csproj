@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Bridge.Core</RootNamespace>
+    <Description>Protocol models, identity, pairing and routing for Bridge. No UI, no networking.</Description>
+  </PropertyGroup>
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bridge.Core.Tests" />
+  </ItemGroup>
+</Project>

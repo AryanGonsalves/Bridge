@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Bridge.Host</RootNamespace>
+    <AssemblyName>bridge-host</AssemblyName>
+    <Description>Developer console host for the Bridge server. Runs on Windows, macOS and Linux.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bridge.Core\Bridge.Core.csproj" />
+    <ProjectReference Include="..\Bridge.Net\Bridge.Net.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+websockets>=13,<16
+cryptography>=42
+pytest>=8
+jsonschema>=4

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AryanGonsalves/Bridge/protocol/schemas/v1.schema.json",
+  "title": "Bridge protocol v1 control-channel envelope",
+  "description": "Every WebSocket text frame on /v1/ws is one envelope. Receivers ignore unknown types.",
+  "type": "object",
+  "required": ["v", "id", "type", "from", "ts", "body"],
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "$ref": "#/$defs/ulid" },
+    "type": { "type": "string", "minLength": 1 },
+    "from": { "type": "string", "minLength": 1, "description": "Sender device ID." },
+    "ts": { "type": "integer", "description": "Unix time in milliseconds." },
+    "body": { "type": "object" }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "hello" } } }, "then": { "properties": { "body": { "$ref": "#/$defs/hello" } } } },
+    { "if": { "properties": { "type": { "const": "clip.push" } } }, "then": { "properties": { "body": { "$ref": "#/$defs/clipPush" } } } },
+    { "if": { "properties": { "type": { "const": "clip.ack" } } }, "then": { "properties": { "body": { "$ref": "#/$defs/clipAck" } } } },
+    { "if": { "properties": { "type": { "const": "file.offer" } } }, "then": { "properties": { "body": { "$ref": "#/$defs/fileOffer" } } } },
+    { "if": { "properties": { "type": { "const": "file.accept" } } }, "then": { "properties": { "body": { "$ref": "#/$defs/fileAccept" } } } },
+    { "if": { "properties": { "type": { "const": "file.reject" } } }, "then": { "properties": { "body": { "$ref": "#/$defs/fileReject" } } } },
+    { "if": { "properties": { "type": { "const": "file.done" } } }, "then": { "properties": { "body": { "$ref": "#/$defs/fileDone" } } } },
+    { "if": { "properties": { "type": { "const": "url.open" } } }, "then": { "properties": { "body": { "$ref": "#/$defs/urlOpen" } } } },
+    { "if": { "properties": { "type": { "const": "error" } } }, "then": { "properties": { "body": { "$ref": "#/$defs/error" } } } }
+  ],
+  "$defs": {
+    "ulid": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "platform": { "enum": ["windows", "ios", "ipados", "other"] },
+
+    "hello": {
+      "type": "object",
+      "required": ["name", "platform", "appVersion", "capabilities"],
+      "properties": {
+        "name": { "type": "string", "maxLength": 64 },
+        "platform": { "$ref": "#/$defs/platform" },
+        "appVersion": { "type": "string" },
+        "capabilities": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "clipPush": {
+      "type": "object",
+      "required": ["kind", "sha256"],
+      "properties": {
+        "kind": { "enum": ["text", "url", "image"] },
+        "sha256": { "$ref": "#/$defs/sha256", "description": "Of the UTF-8 text, or of the image bytes." },
+        "text": { "type": "string" },
+        "mime": { "type": "string" },
+        "data": { "type": "string", "description": "Base64 image bytes, for images up to 256 KB." },
+        "blobRef": { "type": "string", "pattern": "^clip/[0-9A-HJKMNP-TV-Z]{26}$", "description": "GET or PUT /v1/blob/<blobRef> for larger images." },
+        "size": { "type": "integer", "minimum": 0, "maximum": 10485760 }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "enum": ["text", "url"] } } }, "then": { "required": ["text"] } },
+        { "if": { "properties": { "kind": { "const": "image" } } }, "then": { "required": ["mime"], "oneOf": [{ "required": ["data"] }, { "required": ["blobRef"] }] } }
+      ]
+    },
+
+    "clipAck": {
+      "type": "object",
+      "required": ["id"],
+      "properties": { "id": { "$ref": "#/$defs/ulid", "description": "Envelope id of the clip.push being acknowledged." } }
+    },
+
+    "fileMeta": {
+      "type": "object",
+      "required": ["name", "size", "mime", "sha256"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "size": { "type": "integer", "minimum": 0 },
+        "mime": { "type": "string" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+
+    "fileOffer": {
+      "type": "object",
+      "required": ["files"],
+      "description": "The envelope id is the offer id.",
+      "properties": { "files": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/fileMeta" } } }
+    },
+
+    "fileAccept": {
+      "type": "object",
+      "required": ["offerId"],
+      "properties": {
+        "offerId": { "$ref": "#/$defs/ulid" },
+        "uploadUrls": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Present when the PC receives: PUT each file here (Content-Range for resume). Absent when the phone receives: it GETs /v1/blob/out/<offerId>/<index>."
+        }
+      }
+    },
+
+    "fileReject": {
+      "type": "object",
+      "required": ["offerId", "reason"],
+      "properties": { "offerId": { "$ref": "#/$defs/ulid" }, "reason": { "type": "string" } }
+    },
+
+    "fileDone": {
+      "type": "object",
+      "required": ["offerId", "results"],
+      "properties": {
+        "offerId": { "$ref": "#/$defs/ulid" },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "ok"],
+            "properties": { "name": { "type": "string" }, "ok": { "type": "boolean" }, "error": { "type": "string" } }
+          }
+        }
+      }
+    },
+
+    "urlOpen": {
+      "type": "object",
+      "required": ["url"],
+      "properties": { "url": { "type": "string", "pattern": "^https?://" }, "title": { "type": "string" } }
+    },
+
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": { "code": { "type": "string" }, "message": { "type": "string" }, "refId": { "type": "string" } }
+    }
+  }
+}
