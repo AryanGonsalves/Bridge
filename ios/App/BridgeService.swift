@@ -1,0 +1,113 @@
+import BridgeKit
+import Foundation
+import Security
+import UIKit
+
+/// Storage and one-shot actions shared by the app UI and the App Intents (Back Tap, Action Button, Shortcuts).
+/// Intents run in the app's own process, so plain UserDefaults and the Keychain are enough; no App Group needed.
+enum BridgeService {
+    private static let pairedPCKey = "pairedPC"
+    private static let pendingClipKey = "pendingClipFromPC"
+
+    static let identityStore = IdentityStore()
+
+    // MARK: - Persistence
+
+    static var pairedPC: PairedPC? {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: pairedPCKey) else { return nil }
+            return try? JSONDecoder().decode(PairedPC.self, from: data)
+        }
+        set {
+            if let newValue, let data = try? JSONEncoder().encode(newValue) {
+                UserDefaults.standard.set(data, forKey: pairedPCKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: pairedPCKey)
+            }
+        }
+    }
+
+    /// The latest clipboard text from the PC that has not been put on the iPhone clipboard yet.
+    static var pendingClipText: String? {
+        get { UserDefaults.standard.string(forKey: pendingClipKey) }
+        set { UserDefaults.standard.set(newValue, forKey: pendingClipKey) }
+    }
+
+    // MARK: - Identity
+
+    struct Credentials {
+        let identity: DeviceIdentity
+        let secIdentity: SecIdentity
+    }
+
+    static func credentials() throws -> Credentials {
+        let (identity, certificate) = try identityStore.loadOrCreate()
+        let secIdentity = try identityStore.secIdentity(for: identity, certificate: certificate)
+        return Credentials(identity: identity, secIdentity: secIdentity)
+    }
+
+    @MainActor static var deviceName: String { UIDevice.current.name }
+
+    @MainActor static var platform: DevicePlatform {
+        UIDevice.current.userInterfaceIdiom == .pad ? .ipados : .ios
+    }
+
+    @MainActor static func hello() -> HelloBody {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
+        return HelloBody(name: deviceName, platform: platform, appVersion: version)
+    }
+
+    // MARK: - One-shot send (used by the App Intent)
+
+    enum SendError: LocalizedError {
+        case notPaired
+        case emptyClipboard
+
+        var errorDescription: String? {
+            switch self {
+            case .notPaired: return "Bridge isn't paired with a PC yet. Open Bridge and scan the code on your PC."
+            case .emptyClipboard: return "The clipboard is empty."
+            }
+        }
+    }
+
+    /// What is on the iPhone clipboard right now. Reading it may show the iOS paste prompt unless
+    /// Settings > Bridge > Paste from Other Apps is set to Allow.
+    @MainActor static func readClipboard() -> LocalClip? {
+        let board = UIPasteboard.general
+        if board.hasImages, let image = board.image, let png = image.pngData() { return .image(png) }
+        if board.hasURLs, let url = board.url { return .text(url.absoluteString) }
+        if board.hasStrings, let text = board.string, !text.isEmpty { return .text(text) }
+        return nil
+    }
+
+    enum LocalClip {
+        case text(String)
+        case image(Data)
+
+        var summary: String {
+            switch self {
+            case .text(let text): return text.count > 40 ? String(text.prefix(40)) + "…" : text
+            case .image(let data): return "an image (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)))"
+            }
+        }
+    }
+
+    /// Connects, sends the clipboard, waits for the PC's acknowledgement, and disconnects.
+    @MainActor static func sendClipboardOnce() async throws -> String {
+        guard let pc = pairedPC else { throw SendError.notPaired }
+        guard let clip = readClipboard() else { throw SendError.emptyClipboard }
+        let credentials = try credentials()
+        let connection = BridgeConnection(pc: pc, identity: credentials.identity, secIdentity: credentials.secIdentity, hello: hello())
+        let address = try await connection.connect()
+        defer { connection.disconnect(reason: "sent") }
+        switch clip {
+        case .text(let text): try await connection.sendClipboardText(text)
+        case .image(let data): try await connection.sendClipboardImage(data, mime: "image/png")
+        }
+        var updated = pc
+        updated.prefer(address)
+        pairedPC = updated
+        return clip.summary
+    }
+}

@@ -4,8 +4,8 @@ Continuity-style features for people who use an iPhone or iPad with a Windows PC
 transfer, and sending links and tabs between devices. Everything stays on your local network, encrypted end to end
 between devices you paired yourself. No account, no cloud.
 
-> **Status: v0.1.0-alpha.2.** The Windows server, protocol, test client and the Windows tray app are in place.
-> The iPhone app comes next. See the [roadmap](#roadmap).
+> **Status: v0.1.0-alpha.3 (in progress).** The Windows server, tray app, protocol and test client work.
+> The first iPhone app build (pairing, clipboard both ways, receiving files) is written and builds in CI.
 
 ## What works today
 
@@ -19,7 +19,8 @@ between devices you paired yourself. No account, no cloud.
 | Clipboard waits for a phone that was offline | Done |
 | LAN discovery with mDNS (`_bridge._tcp`) | Done |
 | Windows tray app: clipboard sync, notifications, pairing QR, Send to menu, start with Windows | Done (first build, needs real-device testing) |
-| iPhone and iPad app | Next |
+| iPhone app: pair from the Camera, clipboard from PC (auto-copied when you open Bridge, notification otherwise), "Send Clipboard to PC" for Back Tap / Action Button / Shortcuts, receive files | First build, needs real-device testing |
+| Bluetooth LE presence (wake the iPhone app when the PC is near), widget, share extension | Next |
 
 ## Repository layout
 
@@ -32,7 +33,8 @@ between devices you paired yourself. No account, no cloud.
 | `windows/tests` | xUnit tests for Core and Net, including a real server on loopback |
 | `tools/fakephone` | Python stand-in for the iPhone app, plus end-to-end and schema tests |
 | `protocol` | Protocol v1 description and JSON Schema |
-| `ios` | iPhone and iPad app (not started) |
+| `ios/BridgeKit` | Swift package: protocol, pairing, identity, pinned TLS, connection |
+| `ios/App`, `ios/project.yml` | The iPhone and iPad app (XcodeGen generates the Xcode project in CI) |
 | `extension` | Edge and Chrome extension (planned for v0.2) |
 | `docs/readme-history` | Every previous version of this README |
 
@@ -79,6 +81,16 @@ python fakephone.py run --clip "hello from my phone" --url https://example.com -
 Type `help` in the host for commands such as `clip <text>`, `image <path>`, `send <path>` and `devices`.
 Received files go to `Downloads\Bridge`.
 
+## Install the iPhone app (no Mac needed)
+
+1. Copy the iOS workflow into place once: `Copy-Item ios\ci\ios.yml .github\workflows\ios.yml` then commit and push.
+2. On GitHub, open **Actions > iOS app**, pick the latest run and download the **Bridge-unsigned-ipa** artifact.
+3. Install **SideStore** on the iPhone (see sidestore.io), then add `Bridge-unsigned.ipa` in SideStore with your Apple ID.
+   SideStore signs it and refreshes it in the background every 7 days.
+4. On the PC, start the tray app and scan its QR code with the iPhone **Camera**, then tap **Open in Bridge**.
+5. Optional, for one-gesture sending: **Settings > Accessibility > Touch > Back Tap > Double Tap > Send Clipboard**, and
+   **Settings > Bridge > Paste from Other Apps > Allow**.
+
 ## Run the tests
 
 ```powershell
@@ -110,7 +122,7 @@ Full details: [`protocol/README.md`](protocol/README.md).
 
 ## Versioning
 
-Releases are git tags (`v0.1.0-alpha.1`, `v0.1.0-alpha.2`, `v0.1.0`, ...) with notes in [`CHANGELOG.md`](CHANGELOG.md). Pushing a tag
+Releases are git tags (`v0.1.0-alpha.1`, `v0.1.0-alpha.2`, `v0.1.0-alpha.3`, `v0.1.0`, ...) with notes in [`CHANGELOG.md`](CHANGELOG.md). Pushing a tag
 builds and publishes a GitHub Release. Before this README changes, the current copy is saved to
 `docs/readme-history/` with `python tools/archive_readme.py <version>`.
 

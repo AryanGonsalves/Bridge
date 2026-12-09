@@ -9,6 +9,16 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `ios/BridgeKit` Swift package: protocol v1 envelope and messages, ULIDs, pairing proofs and confirmation code,
   `bridge://pair` link parsing, P-256 device identity with a self-signed X.509 certificate for TLS client auth,
   clipboard hashing. Its tests use the same pairing vectors as the C# and Python code.
+- BridgeKit networking: Keychain-stored identity turned into a `SecIdentity`, URLSession delegate that pins the PC's
+  key and answers client-certificate challenges, pairing client, and the WebSocket connection (clipboard both ways
+  with acknowledgements, large images as blobs, receiving files, opening links).
+- iPhone app (SwiftUI, iOS 17+): pairs from the Camera's `bridge://pair` link (or a pasted link), shows the PC's
+  latest clipboard and copies it automatically when Bridge opens, posts a "Copied on PC" notification otherwise,
+  sends the iPhone clipboard with a button or the "Send Clipboard" App Intent (Back Tap, Action Button, Shortcuts,
+  Siri), saves received files to Files > On My iPhone > Bridge > Received.
+- `ios/project.yml` (XcodeGen) and `ios/ci/ios.yml`, a workflow that tests BridgeKit and builds an unsigned
+  `Bridge-unsigned.ipa` for SideStore.
+- Tray app pairing window: **Copy link** button for pairing without the Camera.
 
 ### Changed
 - The pairing QR code now holds a `bridge://pair?d=...` link instead of raw JSON, so the iPhone Camera app can

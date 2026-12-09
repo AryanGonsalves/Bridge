@@ -14,6 +14,7 @@ internal sealed class PairingForm : Form
     private readonly Label _countdown = new() { AutoSize = true, ForeColor = SystemColors.GrayText };
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
     private DateTimeOffset _expires;
+    private string _link = "";
 
     public PairingForm(BridgeServer server)
     {
@@ -63,8 +64,16 @@ internal sealed class PairingForm : Form
         var close = new Button { Text = "Close", AutoSize = true, DialogResult = DialogResult.Cancel };
         var refresh = new Button { Text = "New code", AutoSize = true };
         refresh.Click += (_, _) => ShowNewCode();
+        var copy = new Button { Text = "Copy link", AutoSize = true };
+        copy.Click += (_, _) =>
+        {
+            // For pairing without the Camera: paste this into Bridge on the phone ("Paste a pairing link").
+            Clipboard.SetText(_link);
+            copy.Text = "Copied";
+        };
         buttons.Controls.Add(close);
         buttons.Controls.Add(refresh);
+        buttons.Controls.Add(copy);
         layout.Controls.Add(buttons);
 
         Controls.Add(layout);
@@ -80,8 +89,9 @@ internal sealed class PairingForm : Form
     {
         var payload = _server.BeginPairing();
         _expires = DateTimeOffset.FromUnixTimeMilliseconds(payload.ExpiresAtMs);
+        _link = PairingLink.Create(payload);
         var old = _qr.Image;
-        _qr.Image = Render(QrCode.EncodeText(PairingLink.Create(payload), QrEcc.Medium));
+        _qr.Image = Render(QrCode.EncodeText(_link, QrEcc.Medium));
         old?.Dispose();
         UpdateCountdown();
         AppLog.Info($"Pairing window opened, fingerprint {Fingerprints.Pretty(payload.Fingerprint)}");
