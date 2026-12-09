@@ -5,6 +5,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.2] - 2026-12-08
+
+The Windows tray app.
+
+### Added
+- `Bridge.exe` tray app (WinForms, no extra packages): runs the server, syncs the Windows clipboard both ways
+  (text and images, skipping content marked private by password managers), shows a pairing window with a QR code,
+  confirms the 6-digit code, notifies on received files and links, sends files from a picker or the Explorer
+  "Send to" menu, starts with Windows, and keeps settings and logs in `%LOCALAPPDATA%\Bridge`.
+- `Bridge.Core.Qr`: dependency-free QR code encoder (byte mode, versions 1 to 40, all error-correction levels),
+  verified by decoding with ZXing.
+- `bridge-host` now prints the pairing QR code in the terminal.
+
+### Changed
+- Release workflow refreshes an existing release instead of failing when a tag is pushed again.
+
 ## [0.1.0-alpha.1] - 2026-12-08
 
 First code: the Windows server foundation, the protocol, and a test client.

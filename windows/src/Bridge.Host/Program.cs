@@ -183,7 +183,9 @@ void ShowPairing()
     var link = "bridge://pair?d=" + Base64Url.Encode(System.Text.Encoding.UTF8.GetBytes(json));
     var file = options.PairingFile ?? Path.Combine(options.DataDirectory, "pairing.json");
     File.WriteAllText(file, json);
-    console.Line("Pairing open for 2 minutes. QR payload:");
+    console.Line("Pairing open for 2 minutes. Scan this with the Bridge app:");
+    console.Line(Bridge.Core.Qr.QrCode.EncodeText(json).ToTerminalString());
+    console.Line("QR payload:");
     console.Line("  " + json);
     console.Line("  " + link);
     console.Line($"  (also written to {file})");
