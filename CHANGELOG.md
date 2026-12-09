@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `ios/BridgeKit` Swift package: protocol v1 envelope and messages, ULIDs, pairing proofs and confirmation code,
+  `bridge://pair` link parsing, P-256 device identity with a self-signed X.509 certificate for TLS client auth,
+  clipboard hashing. Its tests use the same pairing vectors as the C# and Python code.
+
 ### Changed
 - The pairing QR code now holds a `bridge://pair?d=...` link instead of raw JSON, so the iPhone Camera app can
   open Bridge directly once the app registers the `bridge` URL scheme.
