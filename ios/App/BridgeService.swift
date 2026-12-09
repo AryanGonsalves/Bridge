@@ -75,7 +75,9 @@ enum BridgeService {
     /// Settings > Bridge > Paste from Other Apps is set to Allow.
     @MainActor static func readClipboard() -> LocalClip? {
         let board = UIPasteboard.general
-        if board.hasImages, let image = board.image, let png = image.pngData() { return .image(png) }
+        if board.hasImages, let image = board.image, let encoded = encodeForClipboard(image) {
+            return .image(encoded.data, mime: encoded.mime)
+        }
         if board.hasURLs, let url = board.url { return .text(url.absoluteString) }
         if board.hasStrings, let text = board.string, !text.isEmpty { return .text(text) }
         return nil
@@ -83,14 +85,28 @@ enum BridgeService {
 
     enum LocalClip {
         case text(String)
-        case image(Data)
+        case image(Data, mime: String)
 
         var summary: String {
             switch self {
             case .text(let text): return text.count > 40 ? String(text.prefix(40)) + "…" : text
-            case .image(let data): return "an image (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)))"
+            case .image(let data, _): return "an image (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)))"
             }
         }
+    }
+
+    /// PNG when it fits the 10 MB clipboard limit (screenshots stay pixel-perfect); otherwise JPEG, stepping the
+    /// quality down until it fits (full-size camera photos). Returns nil only if even that is too large.
+    static func encodeForClipboard(_ image: UIImage) -> (data: Data, mime: String)? {
+        if let png = image.pngData(), png.count <= ClipLimits.maxClipBytes {
+            return (png, "image/png")
+        }
+        for quality in [0.9, 0.75, 0.6, 0.45] as [CGFloat] {
+            if let jpeg = image.jpegData(compressionQuality: quality), jpeg.count <= ClipLimits.maxClipBytes {
+                return (jpeg, "image/jpeg")
+            }
+        }
+        return nil
     }
 
     /// Connects, sends the clipboard, waits for the PC's acknowledgement, and disconnects.
@@ -103,7 +119,7 @@ enum BridgeService {
         defer { connection.disconnect(reason: "sent") }
         switch clip {
         case .text(let text): try await connection.sendClipboardText(text)
-        case .image(let data): try await connection.sendClipboardImage(data, mime: "image/png")
+        case .image(let data, let mime): try await connection.sendClipboardImage(data, mime: mime)
         }
         var updated = pc
         updated.prefer(address)

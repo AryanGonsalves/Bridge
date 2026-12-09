@@ -19,6 +19,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `ios/project.yml` (XcodeGen) and `ios/ci/ios.yml`, a workflow that tests BridgeKit and builds an unsigned
   `Bridge-unsigned.ipa` for SideStore.
 - Tray app pairing window: **Copy link** button for pairing without the Camera.
+- iPhone images are sent as PNG when they fit the 10 MB clipboard limit (screenshots) and as JPEG otherwise
+  (full-size camera photos), so large photos no longer fail.
 
 ### Changed
 - The pairing QR code now holds a `bridge://pair?d=...` link instead of raw JSON, so the iPhone Camera app can

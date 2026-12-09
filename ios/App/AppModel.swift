@@ -220,7 +220,7 @@ final class AppModel: ObservableObject {
             do {
                 switch clip {
                 case .text(let text): try await connection.sendClipboardText(text)
-                case .image(let data): try await connection.sendClipboardImage(data, mime: "image/png")
+                case .image(let data, let mime): try await connection.sendClipboardImage(data, mime: mime)
                 }
                 banner = "Sent \(clip.summary) to your PC."
             } catch {
