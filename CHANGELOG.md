@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The pairing QR code now holds a `bridge://pair?d=...` link instead of raw JSON, so the iPhone Camera app can
+  open Bridge directly once the app registers the `bridge` URL scheme.
+- Advertised addresses list home-network ranges (192.168.x, 10.x, 172.16-31.x) first and VPN or carrier-grade NAT
+  addresses (100.64.0.0/10, for example Tailscale) last. VirtualBox and Bluetooth adapters are skipped.
+
 ## [0.1.0-alpha.2] - 2026-12-08
 
 The Windows tray app.

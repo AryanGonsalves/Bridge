@@ -13,3 +13,6 @@ Not started yet (build plan step 7). Planned layout:
 `BridgeKit` must reproduce the pairing vectors in `windows/tests/Bridge.Core.Tests/PairingTests.cs`
 (also checked by `tools/fakephone`), so all three implementations agree byte for byte.
 Builds run on GitHub Actions macOS runners (`.github/workflows/ios.yml`).
+
+The app registers the `bridge` URL scheme so that scanning the PC's pairing QR code (`bridge://pair?d=...`) with the
+regular Camera app opens Bridge and starts pairing. An in-app scanner stays as a fallback.

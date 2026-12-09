@@ -91,6 +91,18 @@ public class ContentRangeTests
     }
 }
 
+public class AddressRankTests
+{
+    [Theory]
+    [InlineData("192.168.1.20", 0)]
+    [InlineData("10.0.0.5", 1)]
+    [InlineData("172.20.1.1", 2)]
+    [InlineData("8.8.8.8", 3)]
+    [InlineData("100.70.38.58", 4)]
+    public void PrefersHomeNetworkAddresses(string ip, int rank) =>
+        Assert.Equal(rank, NetworkInfo.Rank(System.Net.IPAddress.Parse(ip)));
+}
+
 public class MimeTypeTests
 {
     [Theory]

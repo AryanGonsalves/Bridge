@@ -102,6 +102,26 @@ public sealed class PairingSession
         new(1, deviceId, name, fingerprint, addresses, port, Base64Url.Encode(Secret), ExpiresAt.ToUnixTimeMilliseconds());
 }
 
+/// <summary>
+/// The text inside the pairing QR code: <c>bridge://pair?d=&lt;base64url JSON&gt;</c>. A link, not raw JSON, so the
+/// iPhone's Camera app opens Bridge directly once the app registers the <c>bridge</c> URL scheme.
+/// </summary>
+public static class PairingLink
+{
+    public const string Prefix = "bridge://pair?d=";
+
+    public static string Create(QrPayload payload) =>
+        Prefix + Base64Url.Encode(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(payload));
+
+    public static QrPayload Parse(string link)
+    {
+        if (!link.StartsWith(Prefix, StringComparison.Ordinal))
+            throw new FormatException("Not a Bridge pairing link.");
+        return System.Text.Json.JsonSerializer.Deserialize<QrPayload>(Base64Url.Decode(link[Prefix.Length..]))
+               ?? throw new FormatException("Empty pairing link.");
+    }
+}
+
 public static class Base64Url
 {
     public static string Encode(ReadOnlySpan<byte> data) =>

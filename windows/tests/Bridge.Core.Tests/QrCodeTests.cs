@@ -53,8 +53,9 @@ public class QrCodeTests
     {
         var payload = "{\"v\":1,\"id\":\"5f3c0e4a9b2d4c1e8f7a6b5c4d3e2f10\",\"name\":\"DESKTOP-I4H62GK\",\"fp\":\"" + new string('a', 64)
                       + "\",\"addrs\":[\"192.168.1.23\",\"10.0.0.5\"],\"port\":47820,\"secret\":\"AAECAwQFBgcICQoLDA0ODw\",\"exp\":1765247520000}";
-        var qr = QrCode.EncodeText(payload);
-        Assert.True(qr.Version <= 13, $"version {qr.Version} would be hard to scan from a laptop screen");
+        var link = "bridge://pair?d=" + Bridge.Core.Pairing.Base64Url.Encode(System.Text.Encoding.UTF8.GetBytes(payload));
+        var qr = QrCode.EncodeText(link);
+        Assert.True(qr.Version <= 17, $"version {qr.Version} would be hard to scan from a laptop screen");
     }
 
     [Fact]

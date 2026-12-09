@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Text.Json;
 using Bridge.Core.Identity;
 using Bridge.Core.Pairing;
 using Bridge.Core.Qr;
@@ -81,9 +80,8 @@ internal sealed class PairingForm : Form
     {
         var payload = _server.BeginPairing();
         _expires = DateTimeOffset.FromUnixTimeMilliseconds(payload.ExpiresAtMs);
-        var json = JsonSerializer.Serialize(payload);
         var old = _qr.Image;
-        _qr.Image = Render(QrCode.EncodeText(json, QrEcc.Medium));
+        _qr.Image = Render(QrCode.EncodeText(PairingLink.Create(payload), QrEcc.Medium));
         old?.Dispose();
         UpdateCountdown();
         AppLog.Info($"Pairing window opened, fingerprint {Fingerprints.Pretty(payload.Fingerprint)}");

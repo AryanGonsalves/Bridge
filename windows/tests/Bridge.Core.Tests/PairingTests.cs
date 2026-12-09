@@ -62,6 +62,27 @@ public class PairingCryptoTests
     }
 }
 
+public class PairingLinkTests
+{
+    [Fact]
+    public void RoundTrips()
+    {
+        var qr = new PairingSession().ToQrPayload("pc", "Desk", new string('c', 64), ["192.168.1.5"], 47820);
+        var link = PairingLink.Create(qr);
+        Assert.StartsWith("bridge://pair?d=", link);
+        var parsed = PairingLink.Parse(link);
+        Assert.Equal(qr.Secret, parsed.Secret);
+        Assert.Equal(qr.Fingerprint, parsed.Fingerprint);
+        Assert.Equal(qr.Addresses, parsed.Addresses);
+    }
+
+    [Fact]
+    public void RejectsOtherText()
+    {
+        Assert.Throws<FormatException>(() => PairingLink.Parse("{\"v\":1}"));
+    }
+}
+
 public class PairingSessionTests
 {
     private sealed class ManualTime(DateTimeOffset start) : TimeProvider
