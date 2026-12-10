@@ -58,6 +58,9 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Bridge connects directly to your PC on this network to share your clipboard and files.
+        UIBackgroundModes:
+          - bluetooth-central
+        NSBluetoothAlwaysUsageDescription: Bridge uses Bluetooth to notice when your PC copies something, so it can update your clipboard even when Bridge is closed.
         NSBonjourServices:
           - _bridge._tcp
         # Received files appear in Files > On My iPhone > Bridge.

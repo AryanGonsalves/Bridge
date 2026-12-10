@@ -1,4 +1,5 @@
 import BridgeKit
+import Combine
 import SwiftUI
 
 struct ContentView: View {
@@ -100,6 +101,17 @@ private struct PairedView: View {
             }
 
             Section {
+                Toggle("Notify when a background copy lands", isOn: Binding(
+                    get: { UserDefaults.standard.object(forKey: "notifyBackgroundCopy") as? Bool ?? true },
+                    set: { UserDefaults.standard.set($0, forKey: "notifyBackgroundCopy") }))
+                NavigationLink("Diagnostics") { DiagnosticsView() }
+            } header: {
+                Text("Bluetooth wake-up")
+            } footer: {
+                Text("When you copy on your PC while Bridge is closed, the PC pings this iPhone over Bluetooth and Bridge tries to put the item on your clipboard in the background. Diagnostics shows whether iOS allowed it.")
+            }
+
+            Section {
                 Button("Unpair this PC", role: .destructive) { model.unpair() }
             } footer: {
                 Text("Received files are in Files > On My iPhone > Bridge > Received. To skip the paste prompt, set Settings > Bridge > Paste from Other Apps to Allow.")
@@ -197,6 +209,36 @@ private struct BannerView: View {
                     if model.banner == message { model.banner = nil }
                 }
                 .onTapGesture { model.banner = nil }
+        }
+    }
+}
+
+// MARK: - Diagnostics
+
+private struct DiagnosticsView: View {
+    @State private var lines = Diagnostics.lines
+
+    var body: some View {
+        List {
+            if lines.isEmpty {
+                Text("Nothing yet. Close Bridge, copy something on your PC, then come back here.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(line).font(.caption.monospaced()).textSelection(.enabled)
+            }
+        }
+        .navigationTitle("Diagnostics")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                ShareLink(item: lines.joined(separator: "\n")) { Image(systemName: "square.and.arrow.up") }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Clear") { Diagnostics.clear() }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Diagnostics.didChange).receive(on: RunLoop.main)) { _ in
+            lines = Diagnostics.lines
         }
     }
 }

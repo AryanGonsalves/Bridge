@@ -6,6 +6,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Bluetooth wake-up (prototype).** The tray app runs a Bluetooth LE service and pings it whenever you copy something
+  while a paired iPhone is not connected. The iPhone app stays linked in the background (CoreBluetooth state
+  restoration), wakes on the ping, fetches the item over Wi-Fi, and tries to put it on the clipboard without being
+  opened. Whether iOS allows that background write is recorded in the app's new **Diagnostics** screen; if it is
+  blocked, a "Copied on PC" notification appears instead and the item is copied when Bridge opens.
+- Tray menu shows Bluetooth wake-up status and explains when the PC's adapter can't act as a Bluetooth peripheral.
 - `ios/BridgeKit` Swift package: protocol v1 envelope and messages, ULIDs, pairing proofs and confirmation code,
   `bridge://pair` link parsing, P-256 device identity with a self-signed X.509 certificate for TLS client auth,
   clipboard hashing. Its tests use the same pairing vectors as the C# and Python code.
@@ -23,6 +29,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (full-size camera photos), so large photos no longer fail.
 
 ### Changed
+- `Bridge.Windows` targets `net8.0-windows10.0.19041.0` for the WinRT Bluetooth APIs (still runs on Windows 10 1809+).
 - The pairing QR code now holds a `bridge://pair?d=...` link instead of raw JSON, so the iPhone Camera app can
   open Bridge directly once the app registers the `bridge` URL scheme.
 - Advertised addresses list home-network ranges (192.168.x, 10.x, 172.16-31.x) first and VPN or carrier-grade NAT

@@ -21,6 +21,7 @@ internal sealed class TrayApp : ApplicationContext
     private readonly Icon _iconIdle = Shell.CreateIcon(connected: false);
     private readonly Icon _iconConnected = Shell.CreateIcon(connected: true);
     private readonly string[] _startupArgs;
+    private readonly BlePresence _ble = new();
 
     private DeviceIdentity? _identity;
     private BridgeServer? _server;
@@ -69,6 +70,9 @@ internal sealed class TrayApp : ApplicationContext
 
             _clipboard = new ClipboardWatcher();
             _clipboard.Changed += OnLocalClipboardChanged;
+
+            _ble.StateChanged += () => OnUi(UpdateTrayState);
+            _ = _ble.StartAsync(_identity.DeviceId);
 
             _ = InstancePipe.ListenAsync(args => _ui.BeginInvoke(() => HandleArgs(args)), _stop.Token);
             UpdateTrayState();
@@ -136,6 +140,12 @@ internal sealed class TrayApp : ApplicationContext
         {
             if (clip.Text is not null) await _server.SendClipTextAsync(clip.Text);
             else if (clip.Png is not null) await _server.SendClipImageAsync(clip.Png, "image/png");
+
+            // Phones that are not connected right now get a Bluetooth ping, which wakes Bridge on the iPhone
+            // so it can fetch the item in the background.
+            var online = _server.Connections.Select(c => c.DeviceId).ToHashSet();
+            if (_server.Devices.All.Any(d => !online.Contains(d.DeviceId)))
+                await _ble.PingAsync();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException)
         {
@@ -255,6 +265,10 @@ internal sealed class TrayApp : ApplicationContext
         var devices = _server?.Devices.All ?? [];
 
         _menu.Items.Add(new ToolStripMenuItem(StatusText()) { Enabled = false });
+        _menu.Items.Add(BluetoothText(), null, (_, _) => MessageBox.Show(
+            _ble.Problem ?? $"Bluetooth wake-up is on. {_ble.SubscriberCount} iPhone(s) are listening.\n\n" +
+                "When you copy something here, iPhones that aren't connected get a Bluetooth ping so Bridge can fetch it in the background.",
+            "Bridge: Bluetooth", MessageBoxButtons.OK, _ble.Problem is null ? MessageBoxIcon.Information : MessageBoxIcon.Warning));
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Pair a new device…", null, (_, _) => ShowPairing());
         _menu.Items.Add(new ToolStripMenuItem("Send files…", null, (_, _) => PickAndSendFiles()) { Enabled = connected.Count > 0 });
@@ -356,6 +370,13 @@ internal sealed class TrayApp : ApplicationContext
         return online == 0 ? $"{paired} paired, none connected" : $"{online} of {paired} device(s) connected";
     }
 
+    private string BluetoothText()
+    {
+        if (_ble.Problem is not null) return "Bluetooth wake-up: off (click for why)";
+        int listening = _ble.SubscriberCount;
+        return listening == 0 ? "Bluetooth wake-up: waiting for iPhone" : $"Bluetooth wake-up: {listening} iPhone(s) listening";
+    }
+
     private void UpdateTrayState()
     {
         bool connected = _server?.Connections.Count > 0;
@@ -419,6 +440,7 @@ internal sealed class TrayApp : ApplicationContext
         _tray.Visible = false;
         _pairingForm?.Close();
         _clipboard?.Dispose();
+        _ble.Dispose();
         if (_server is not null)
         {
             // Close connections cleanly so phones see the PC go away instead of timing out.

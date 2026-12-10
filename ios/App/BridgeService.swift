@@ -27,6 +27,19 @@ enum BridgeService {
         }
     }
 
+    /// The latest clipboard image from the PC that has not been put on the iPhone clipboard yet (kept as a file).
+    static var pendingClipImage: Data? {
+        get { try? Data(contentsOf: pendingImageURL) }
+        set {
+            if let newValue { try? newValue.write(to: pendingImageURL, options: .atomic) }
+            else { try? FileManager.default.removeItem(at: pendingImageURL) }
+        }
+    }
+
+    private static var pendingImageURL: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("pending-clip-image")
+    }
+
     /// The latest clipboard text from the PC that has not been put on the iPhone clipboard yet.
     static var pendingClipText: String? {
         get { UserDefaults.standard.string(forKey: pendingClipKey) }

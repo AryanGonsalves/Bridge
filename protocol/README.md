@@ -58,3 +58,18 @@ Every frame is one envelope, validated by [`schemas/v1.schema.json`](schemas/v1.
 | `GET /v1/blob/out/{offerId}/{index}` | Phone downloads a file the PC offered. Supports `Range` |
 | `PUT /v1/blob/clip/{ulid}` | Phone uploads a large clipboard image before sending `clip.push` with `blobRef: "clip/<ulid>"` |
 | `GET /v1/blob/clip/{ulid}` | Phone fetches a large clipboard image the PC sent |
+
+## Bluetooth LE presence (wake-up)
+
+The PC also runs a Bluetooth LE GATT service so the iPhone app can be woken while it is suspended.
+It carries no clipboard content: it only says "something changed", and the phone then fetches over the pinned TLS
+connection above (the PC flushes queued `clip.push` messages right after `hello`).
+
+| UUID | Kind | Contents |
+| --- | --- | --- |
+| `6b1d0001-5a2e-4f6b-9c3d-2b1e7a90c4f1` | Service | Advertised, connectable |
+| `6b1d0002-5a2e-4f6b-9c3d-2b1e7a90c4f1` | Read | The PC's device ID (UTF-8). The phone only subscribes if it matches the paired PC |
+| `6b1d0003-5a2e-4f6b-9c3d-2b1e7a90c4f1` | Notify, Read | 4-byte little-endian counter, bumped on every local clipboard change while a paired phone is offline |
+
+The phone keeps a pending connection to the PC (CoreBluetooth with state restoration and the `bluetooth-central`
+background mode), so iOS reconnects when the PC is in range and relaunches the app for each notification.

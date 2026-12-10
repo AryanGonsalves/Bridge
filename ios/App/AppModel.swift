@@ -2,7 +2,6 @@ import BridgeKit
 import Foundation
 import SwiftUI
 import UIKit
-import UserNotifications
 
 /// App state: pairing, the live connection to the PC, and what arrived from it.
 @MainActor
@@ -42,8 +41,15 @@ final class AppModel: ObservableObject {
         autoCopyFromPC = UserDefaults.standard.object(forKey: "autoCopyFromPC") as? Bool ?? true
         pc = BridgeService.pairedPC
         status = pc == nil ? .unpaired : .offline(reason: "Not connected yet")
-        if let pending = BridgeService.pendingClipText {
-            fromPC = FromPC(content: .text(pending), receivedAt: Date(), copied: false)
+        loadPending()
+    }
+
+    /// Picks up an item a background Bluetooth wake fetched but iOS didn't let it put on the clipboard.
+    private func loadPending() {
+        if let image = BridgeService.pendingClipImage {
+            fromPC = FromPC(content: .image(image), receivedAt: Date(), copied: false)
+        } else if let text = BridgeService.pendingClipText {
+            fromPC = FromPC(content: .text(text), receivedAt: Date(), copied: false)
         }
     }
 
@@ -51,12 +57,14 @@ final class AppModel: ObservableObject {
 
     func becameActive() {
         isActive = true
+        loadPending()
         applyPendingClipIfNeeded()
         connect()
     }
 
     func enteredBackground() {
         isActive = false
+        Presence.foregroundConnected = false
         reconnectTask?.cancel()
         // iOS suspends the app shortly; close cleanly so the PC queues clipboard items instead of losing them.
         connection?.disconnect(reason: "app in background")
@@ -94,7 +102,9 @@ final class AppModel: ObservableObject {
             BridgeService.pairedPC = paired
             pc = paired
             banner = "Paired with \(paired.name)."
-            requestNotificationPermission()
+            Notify.requestPermission()
+            Presence.shared.start()
+            Diagnostics.add("Paired with \(paired.name)")
             connect()
         } catch {
             status = pc == nil ? .unpaired : .offline(reason: "Pairing failed")
@@ -103,10 +113,13 @@ final class AppModel: ObservableObject {
     }
 
     func unpair() {
+        Presence.shared.forget()
+        Presence.foregroundConnected = false
         connection?.disconnect(reason: "unpaired")
         connection = nil
         BridgeService.pairedPC = nil
         BridgeService.pendingClipText = nil
+        BridgeService.pendingClipImage = nil
         pc = nil
         fromPC = nil
         status = .unpaired
@@ -154,7 +167,9 @@ final class AppModel: ObservableObject {
         switch event {
         case .connected(let name):
             status = .connected(pcName: name)
+            Presence.foregroundConnected = true
         case .disconnected(let reason):
+            Presence.foregroundConnected = false
             if pc != nil { status = .offline(reason: reason) }
             if isActive && reason != "reconnecting" && reason != "app in background" { scheduleReconnect() }
         case .clipboard(let clip, let imageData):
@@ -178,7 +193,10 @@ final class AppModel: ObservableObject {
         if let imageData { content = .image(imageData) } else { content = .text(clip.text ?? "") }
         fromPC = FromPC(content: content, receivedAt: Date(), copied: false)
 
-        if case .text(let text) = content { BridgeService.pendingClipText = text }
+        switch content {
+        case .text(let text): BridgeService.pendingClipText = text
+        case .image(let data): BridgeService.pendingClipImage = data
+        }
         if isActive && autoCopyFromPC {
             copyFromPC()
         } else {
@@ -196,6 +214,7 @@ final class AppModel: ObservableObject {
         item.copied = true
         fromPC = item
         BridgeService.pendingClipText = nil
+        BridgeService.pendingClipImage = nil
     }
 
     private func applyPendingClipIfNeeded() {
@@ -251,19 +270,10 @@ final class AppModel: ObservableObject {
 
     // MARK: - Notifications
 
-    private func requestNotificationPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-    }
-
     private func notifyClipboard(_ content: FromPC.Content) {
-        let note = UNMutableNotificationContent()
-        note.title = "Copied on PC"
         switch content {
-        case .text(let text): note.body = text.count > 120 ? String(text.prefix(120)) + "…" : text
-        case .image: note.body = "An image. Tap to copy it."
+        case .text(let text): Notify.post(title: "Copied on PC", body: text.count > 120 ? String(text.prefix(120)) + "…" : text)
+        case .image: Notify.post(title: "Copied on PC", body: "An image. Open Bridge to paste it here.")
         }
-        note.threadIdentifier = "clipboard"
-        let request = UNNotificationRequest(identifier: "clipboard", content: note, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
     }
 }
